@@ -1,7 +1,7 @@
 ---
 name: firma
 license: MIT
-compatibility: Richiede Python 3.10+ (pymupdf, opencv-python-headless, numpy) e un agente che esegue comandi e legge file e immagini. Pensata per Claude Code; il formato e' quello dello standard aperto Agent Skills.
+compatibility: Richiede Python 3.10+ (pymupdf, opencv-python-headless, numpy) e un agente che esegue comandi e legge file e immagini. Provata con Claude Code e con Codex di OpenAI; il formato e' quello dello standard aperto Agent Skills. ChatGPT non la usa ancora.
 description: Compila e firma un contratto o un modulo PDF con i dati e la firma salvati dell'utente. Legge tutto il documento e segnala le clausole che lo riguardano, trova da solo i campi da riempire e le righe "Firma", mette la firma solo nei punti dell'utente, mostra l'anteprima e firma solo dopo il suo ok, poi prepara la bozza di risposta con il PDF allegato o lo manda in stampa. La prima volta salva la firma da una foto e prende i dati da una fattura, dalla visura o dal sito. Usare quando l'utente scrive "/firma", "compilami e firmami questo contratto", "metti la mia firma su questo PDF", "devo firmare un NDA / un accordo / un modulo", o quando manda la foto della firma da salvare.
 ---
 
@@ -9,6 +9,7 @@ description: Compila e firma un contratto o un modulo PDF con i dati e la firma 
 
 Tutto sta in una cartella privata dell'utente, la **cartella Firma**:
 - Windows: `%USERPROFILE%\Documents\Firma`; macOS e Linux: `~/Documents/Firma`
+  (se l'utente indica un'altra cartella, per esempio per una prova, usa quella)
 - `firma.png`: la firma trasparente (più `firma_foto_originale.jpg`)
 - `dati.json`: i dati per i contratti (chiavi sotto)
 
@@ -47,10 +48,12 @@ Gli script sono in `scripts/` accanto a questo file. Servono `pymupdf`, `opencv-
 
 ## Fase 0: configurazione, UNA volta sola
 
-Si fa solo se manca `firma.png` o `dati.json`. Dopo, la skill non richiede più né foto né dati:
-usa quelli salvati e chiede solo quello che un documento vuole e lì non c'è.
+Si fa solo se manca `dati.json` o `firma.png`. L'ordine all'avvio è sempre questo: **prima i
+dati, poi la firma, poi il documento** (Fase 1). Non chiedere il documento finché dati e firma
+non sono salvati. Dopo la prima volta la skill non richiede più né foto né dati: usa quelli
+salvati e chiede solo quello che un documento vuole e lì non c'è.
 
-**La firma**
+**La firma** (dopo i dati)
 1. Chiedi la foto: penna nera su foglio bianco senza righe, luce buona, niente ombre, scatto
    dall'alto e dritto. La foto può arrivare in chat o in Download.
 2. Crea la cartella Firma, copia la foto come `firma_foto_originale.jpg` e lancia:
@@ -59,7 +62,7 @@ usa quelli salvati e chiede solo quello che un documento vuole e lì non c'è.
    fai rifare la foto. Poi cancella `firma_anteprima.png`.
 4. Chiedi se la foto originale in Download si può cancellare (la copia resta nella cartella).
 
-**I dati**: chiedi UNA fonte, nell'ordine di affidabilità:
+**I dati** (per primi): chiedi come preferisce darli, UNA fonte sola, nell'ordine di affidabilità:
 1. **una fattura emessa** (PDF): ha ragione sociale, P.IVA, codice fiscale e sede aggiornati;
 2. **la visura camerale** o il certificato di attribuzione della partita IVA;
 3. **il sito** dell'azienda (home, privacy, note legali, contatti): comodo ma spesso ha dati vecchi;
@@ -72,8 +75,9 @@ suo sito, diglielo: è una cosa utile che scopre gratis.
 
 ## Fase 1: trovare e leggere il documento
 
-1. Il PDF è quello indicato; se non lo dice, il PDF più recente in Download (chiedi conferma
-   se è vecchio di più di un giorno). Se arriva da una mail, scaricalo dalla mail.
+1. **Chiedi quale documento vuole compilare**, se non l'ha già indicato (percorso, nome o mail
+   da cui scaricarlo). Puoi proporre il PDF più recente in Download, ma non scegliere da solo.
+   Se arriva da una mail, scaricalo dalla mail.
    Un `.docx` si converte prima in PDF; un modulo scansionato senza testo si segnala, perché
    le posizioni vanno trovate a occhio sull'anteprima.
 2. **Leggi tutto il testo** (`fitz` con `PYTHONIOENCODING=utf-8`). Riassumi in 3-5 righe cos'è,
