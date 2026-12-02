@@ -1,7 +1,7 @@
 ---
 name: firma
 license: MIT
-compatibility: Richiede Python 3.10+ (pymupdf, opencv-python-headless, numpy) e un agente che esegue comandi e legge file e immagini. Provata con Claude Code e con Codex di OpenAI; il formato e' quello dello standard aperto Agent Skills. ChatGPT non la usa ancora.
+compatibility: Richiede Python 3.10+ (pymupdf, opencv-python-headless, numpy) e un agente che esegue comandi e legge file e immagini. Provata con Claude Code e con Codex di OpenAI; il formato e' quello dello standard aperto Agent Skills.
 description: Compila e firma un contratto o un modulo PDF con i dati e la firma salvati dell'utente. Legge tutto il documento e segnala le clausole che lo riguardano, trova da solo i campi da riempire e le righe "Firma", mette la firma solo nei punti dell'utente, mostra l'anteprima e firma solo dopo il suo ok, poi prepara la bozza di risposta con il PDF allegato o lo manda in stampa. La prima volta salva la firma da una foto e prende i dati da una fattura, dalla visura o dal sito. Usare quando l'utente scrive "/firma", "compilami e firmami questo contratto", "metti la mia firma su questo PDF", "devo firmare un NDA / un accordo / un modulo", o quando manda la foto della firma da salvare.
 ---
 

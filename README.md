@@ -59,10 +59,6 @@ La cartella deve chiamarsi **`firma`**, come il nome scritto in `SKILL.md`: se l
 
 Nella prova (contratto, firma e dati inventati) Codex ha eseguito `analizza_pdf.py` e `compila_pdf.py`, ha segnalato le clausole sulle penali e sul rinnovo, ha chiesto il luogo di nascita che mancava nei dati, ha compilato i campi e ha firmato solo la riga del Collaboratore.
 
-### Con ChatGPT: non ancora
-
-Nel mio account ChatGPT ha accettato il caricamento della skill (Skill, poi Aggiungi, poi Carica dal computer), ma in due prove **non l'ha usata**: la prima volta ha risposto che la skill non era disponibile nella sessione, la seconda ha lavorato con i suoi strumenti (Python e PyMuPDF) senza passare dagli script della skill. Il PDF compilato lo ha prodotto comunque, ma questo non è `/firma`. Per questo non scrivo che funziona. Le skill di ChatGPT esistono solo per i piani Business, Enterprise, Healthcare ed Edu, e la guida ufficiale dice che ChatGPT le usa da solo "quando servono", senza un comando per richiamarle ([guida ufficiale](https://help.openai.com/en/articles/20001066-skills-in-chatgpt)). Se la provi e va, o non va, apri una segnalazione.
-
 ## Come si usa
 
 - **La prima volta**: scrivi `/firma`. La skill ti chiede prima i tuoi dati (l'indirizzo del tuo sito, una tua fattura, la visura, oppure li scrivi tu: come preferisci), poi la foto della firma (penna nera su un foglio bianco, buona luce, senza ombre) e solo dopo quale documento vuoi compilare.
@@ -118,7 +114,7 @@ I test creano da soli contratto, fattura e foto della firma finti: non servono f
 
 ## English summary
 
-`/firma` is a [Claude Code](https://claude.com/claude-code) skill that fills in and signs PDF contracts with your saved signature and company details. It reads the whole contract and flags risky clauses, signs only the lines that belong to you (never the other party's), shows a preview and waits for your OK, then drafts the reply email with the signed PDF attached, or sends it to the printer. Your signature and data stay on your computer, but the contract text and previews go through the model like any file you give Claude Code. Tested with Claude Code and with OpenAI Codex (copy the folder to `~/.agents/skills/firma`, run `$firma`, give it write access); ChatGPT accepted the upload but did not use the skill in my tests, so it is not supported yet. The skill and its documentation are in Italian, and the legal notes refer to Italian law. A signature pasted as an image is a *simple electronic signature*: fine for NDAs and private agreements, not a substitute for a qualified or digital signature. MIT licence.
+`/firma` is a [Claude Code](https://claude.com/claude-code) skill that fills in and signs PDF contracts with your saved signature and company details. It reads the whole contract and flags risky clauses, signs only the lines that belong to you (never the other party's), shows a preview and waits for your OK, then drafts the reply email with the signed PDF attached, or sends it to the printer. Your signature and data stay on your computer, but the contract text and previews go through the model like any file you give Claude Code. Tested with Claude Code and with OpenAI Codex (copy the folder to `~/.agents/skills/firma`, run `$firma`, give it write access). The skill and its documentation are in Italian, and the legal notes refer to Italian law. A signature pasted as an image is a *simple electronic signature*: fine for NDAs and private agreements, not a substitute for a qualified or digital signature. MIT licence.
 
 ## Licenza
 
