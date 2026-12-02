@@ -1,0 +1,9 @@
+# Mai nel repository: firma, dati personali e documenti
+firma*.png
+firma*.jpg
+dati.json
+*.pdf
+!esempi/*.pdf
+anteprime/
+__pycache__/
+*.pyc

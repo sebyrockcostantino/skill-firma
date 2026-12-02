@@ -1,0 +1,13 @@
+{
+  "nome_cognome": "Giulia Ferri",
+  "ragione_sociale": "Giulia Ferri Design",
+  "partita_iva": "01234567897",
+  "codice_fiscale": "FRRGLI90A41H501X",
+  "indirizzo": "Via dei Mille 12, 00185 Roma (RM)",
+  "pec": "giuliaferri@pec.it",
+  "citta_firma": "Roma",
+  "email": "giulia@esempio.it",
+  "telefono": null,
+  "rappresentante_legale": null,
+  "note": "Dati inventati, solo per l'esempio. Il tuo dati.json va nella cartella Documenti/Firma."
+}
