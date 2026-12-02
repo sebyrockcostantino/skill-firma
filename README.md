@@ -12,7 +12,7 @@
 
 ## Cosa fa
 
-Dai a Claude Code un PDF (contratto, NDA, accordo, modulo) e la skill:
+Dai a Claude Code o a Codex di ChatGPT un PDF (contratto, NDA, accordo, modulo) e la skill:
 
 1. **legge tutto il contratto** e ti segnala le clausole da guardare: penali, esclusive, rinnovi automatici, divieti, articoli da approvare a parte;
 2. **compila i campi** con i tuoi dati (nome, ragione sociale, partita IVA, indirizzo...);
