@@ -19,12 +19,14 @@ sys.path.insert(0, SCRIPTS)
 import fixture  # noqa: E402
 import trova_dati  # noqa: E402
 
-ENV = dict(os.environ, PYTHONIOENCODING="utf-8")
+def env():
+    # FIRMA_DIR la imposta Base.setUp: i test non toccano mai la cartella Firma vera
+    return dict(os.environ, PYTHONIOENCODING="utf-8")
 
 
 def lancia(script, *args):
     return subprocess.run([sys.executable, "-I", os.path.join(SCRIPTS, script), *args],
-                          capture_output=True, text=True, encoding="utf-8", env=ENV, timeout=120)
+                          capture_output=True, text=True, encoding="utf-8", env=env(), timeout=120)
 
 
 def sha(path):
@@ -41,8 +43,14 @@ class Base(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.d = self.tmp.name
+        self.vecchio_dir = os.environ.get("FIRMA_DIR")
+        os.environ["FIRMA_DIR"] = self.p("Firma")
 
     def tearDown(self):
+        if self.vecchio_dir is None:
+            os.environ.pop("FIRMA_DIR", None)
+        else:
+            os.environ["FIRMA_DIR"] = self.vecchio_dir
         self.tmp.cleanup()
 
     def p(self, nome):
@@ -120,6 +128,108 @@ class Compila(Base):
         scrivi_json(self.p("piano.json"), {})
         r = lancia("compila_pdf.py", self.p("c.pdf"), self.p("piano.json"), self.p("c.pdf"), self.p("a"))
         self.assertNotEqual(r.returncode, 0)
+
+
+class Maschera(Base):
+    """I dati di terzi non devono comparire in nessun file che legge il modello."""
+
+    def prepara(self):
+        fixture.crea_nda(self.p("nda.pdf"))
+        os.makedirs(self.p("Firma"))
+        scrivi_json(self.p(os.path.join("Firma", "dati.json")), fixture.DATI_UTENTE)
+        r = lancia("maschera.py", self.p("nda.pdf"), self.p("Firma"), self.p("lavoro"), "--automatico")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return r
+
+    def leggi(self, nome):
+        with open(self.p(os.path.join("lavoro", nome)), encoding="utf-8") as f:
+            return f.read()
+
+    def test_niente_dati_di_terzi_per_il_modello(self):
+        r = self.prepara()
+        testo = self.leggi("testo_mascherato.txt") + self.leggi("analisi_mascherata.txt") + r.stdout
+        for dato in fixture.DATI_TERZI:
+            self.assertNotIn(dato, testo, f"dato di terzi visibile: {dato}")
+        for seg in ("[NOME_1]", "[AZIENDA_1]", "[CF_1]", "[IBAN_1]", "[MIO_NOME]", "[MIA_PIVA]"):
+            self.assertIn(seg, testo)
+        self.assertIn("Tribunale di Milano", testo)      # la citta' del foro resta: serve all'analisi
+        self.assertIn('FIRMA [sotto "Il Ricevente"]', testo)
+        self.assertNotIn("nda.pdf", self.leggi("analisi_mascherata.txt"))
+
+    def test_mappa_privata_e_originale_protetto(self):
+        self.prepara()
+        with open(self.p(os.path.join("Firma", "privato", "mappa.json")), encoding="utf-8") as f:
+            mappa = json.load(f)["segnaposto"]
+        valori = {v["valore"] for v in mappa.values()}
+        self.assertIn("Marco Bianchi", valori)
+        self.assertTrue(mappa["[MIO_NOME]"]["mio"])
+        with open(self.p(os.path.join("Firma", "privato", "protetti.json")), encoding="utf-8") as f:
+            self.assertIn(os.path.abspath(self.p("nda.pdf")), json.load(f))
+
+    def test_scansione_rifiutata(self):
+        doc = fitz.open()
+        doc.new_page()
+        doc.save(self.p("scansione.pdf"))
+        r = lancia("maschera.py", self.p("scansione.pdf"), self.p("Firma"), self.p("lavoro"), "--automatico")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("SCANSIONE", r.stderr)
+
+    def test_compila_rimette_i_dati_veri_e_copre_le_anteprime(self):
+        self.prepara()
+        fixture.crea_foto_firma(self.p("foto.jpg"))
+        lancia("pulisci_firma.py", self.p("foto.jpg"), self.p("firma.png"))
+        piano = {"firma_png": self.p("firma.png"),
+                 "testi": [{"pagina": 1, "x": 118, "y": 253, "testo": "Roma, [MIO_NOME] per [AZIENDA_1]", "size": 9}],
+                 "firme": [{"pagina": 1, "rect": [326, 314, 448, 340]}]}
+        scrivi_json(self.p("piano.json"), piano)
+        mappa = self.p(os.path.join("Firma", "privato", "mappa.json"))
+        r = lancia("compila_pdf.py", self.p("nda.pdf"), self.p("piano.json"), self.p("nda - firmato.pdf"),
+                   self.p("anteprime"), "--mappa", mappa)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        firmato = fitz.open(self.p("nda - firmato.pdf"))[0].get_text()
+        self.assertIn("Roma, Giulia Ferri per Studio Alfa", firmato)   # dati veri nel PDF
+        self.assertNotIn("[", firmato)
+        # l'anteprima ha riquadri scuri dove c'erano i dati di terzi
+        img = cv2.imread(self.p(os.path.join("anteprime", "pagina_1.png")), cv2.IMREAD_GRAYSCALE)
+        self.assertGreater(int((img < 60).sum()), 20000)                 # tanti pixel scuri = riquadri
+        bad = dict(piano, testi=[{"pagina": 1, "x": 10, "y": 10, "testo": "[NOME_99]"}])
+        scrivi_json(self.p("piano_bad.json"), bad)
+        r3 = lancia("compila_pdf.py", self.p("nda.pdf"), self.p("piano_bad.json"), self.p("x.pdf"),
+                    self.p("a"), "--mappa", mappa)
+        self.assertNotEqual(r3.returncode, 0)                            # segnaposto inventato
+
+
+class Guardia(Base):
+    def chiedi(self, tool, inp):
+        return subprocess.run([sys.executable, "-I", os.path.join(SCRIPTS, "guardia.py")],
+                              input=json.dumps({"tool_name": tool, "tool_input": inp}),
+                              capture_output=True, text=True, env=env(), timeout=30).returncode
+
+    def test_blocca_i_file_veri_e_lascia_gli_script(self):
+        fixture.crea_nda(self.p("nda.pdf"))
+        os.makedirs(self.p("Firma"))
+        scrivi_json(self.p(os.path.join("Firma", "dati.json")), fixture.DATI_UTENTE)
+        lancia("maschera.py", self.p("nda.pdf"), self.p("Firma"), self.p("lavoro"), "--automatico")
+        pdf = self.p("nda.pdf")
+        mappa = self.p(os.path.join("Firma", "privato", "mappa.json"))
+        self.assertEqual(self.chiedi("Read", {"file_path": pdf}), 2)
+        self.assertEqual(self.chiedi("Read", {"file_path": mappa}), 2)
+        self.assertEqual(self.chiedi("Grep", {"pattern": "x", "path": self.p("Firma")}), 2)
+        self.assertEqual(self.chiedi("Bash", {"command": f'python -c "print(open(r\'{pdf}\').read())"'}), 2)
+        self.assertEqual(self.chiedi("Bash", {"command": "pdftotext nda.pdf -"}), 2)
+        self.assertEqual(self.chiedi("Bash", {"command": f'python -I "/s/scripts/compila_pdf.py" "{pdf}" p o a'}), 0)
+        self.assertEqual(self.chiedi("Bash", {"command": f'python -I "/s/scripts/compila_pdf.py" "{pdf}" p o a; cat "{pdf}"'}), 2)
+        self.assertEqual(self.chiedi("Read", {"file_path": self.p(os.path.join("lavoro", "testo_mascherato.txt"))}), 0)
+        self.assertEqual(self.chiedi("Bash", {"command": "ls -la"}), 0)
+
+    def test_protegge_anche_una_cartella_firma_di_prova(self):
+        fixture.crea_nda(self.p("nda2.pdf"))
+        os.makedirs(self.p("Prova"))
+        scrivi_json(self.p(os.path.join("Prova", "dati.json")), fixture.DATI_UTENTE)
+        r = lancia("maschera.py", self.p("nda2.pdf"), self.p("Prova"), self.p("lavoro2"), "--automatico")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.chiedi("Read", {"file_path": self.p(os.path.join("Prova", "privato", "mappa.json"))}), 2)
+        self.assertEqual(self.chiedi("Read", {"file_path": self.p("nda2.pdf")}), 2)
 
 
 if __name__ == "__main__":

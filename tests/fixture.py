@@ -40,6 +40,51 @@ def crea_contratto(path):
     doc.save(path)
 
 
+DATI_UTENTE = {"nome_cognome": "Giulia Ferri", "ragione_sociale": "Giulia Ferri Design",
+               "partita_iva": "01234567897", "codice_fiscale": "FRRGLI90A41H501X",
+               "indirizzo": "Via dei Mille 12, 00185 Roma (RM)", "pec": "giuliaferri@pec.it",
+               "citta_firma": "Roma", "email": "ciao@giuliaferri.it", "telefono": None,
+               "rappresentante_legale": None, "note": ""}
+
+# dati dell'altra parte e di terzi nell'NDA finto: nessuno deve arrivare al modello
+DATI_TERZI = ["Studio Alfa", "Marco Bianchi", "Bergamo", "03/04/1978", "BNCMRC78D03A794K",
+              "m.bianchi@studioalfa.it", "02 8765 4321", "09876543210", "Corso Buenos Aires 5",
+              "IT60 X054 2811 1010 0000 0123 456", "Laura Conti", "347 123 4567"]
+
+
+def crea_nda(path):
+    """NDA finto pieno di dati personali dell'altra parte, di un terzo e dell'utente."""
+    doc = fitz.open()
+    p = doc.new_page()
+    y = [60]
+
+    def t(s, size=10, bold=False):
+        p.insert_text((50, y[0]), s, fontname="hebo" if bold else "helv", fontsize=size)
+        y[0] += size * 1.8
+
+    t("ACCORDO DI RISERVATEZZA", 14, True)
+    t("Tra Studio Alfa S.r.l., con sede legale in Milano, Corso Buenos Aires 5, 20124 Milano (MI),")
+    t("P.IVA 09876543210, in persona del legale rappresentante Marco Bianchi, nato a Bergamo (BG) il 03/04/1978,")
+    t('C.F. BNCMRC78D03A794K, email m.bianchi@studioalfa.it, tel. 02 8765 4321, di seguito "Divulgante",')
+    t("e Giulia Ferri, titolare di Giulia Ferri Design, P.IVA 01234567897, C.F. FRRGLI90A41H501X,")
+    t('con sede in Via dei Mille 12, 00185 Roma (RM), di seguito "Ricevente".')
+    t("Art. 1 - Il Ricevente non divulga le informazioni ricevute da Studio Alfa.")
+    t("Art. 2 - I pagamenti avvengono sul conto IBAN IT60 X054 2811 1010 0000 0123 456.")
+    t("Art. 3 - Referente operativo: Laura Conti, cell. 347 123 4567.")
+    t("Art. 4 - Durata 5 anni. Foro competente: Tribunale di Milano.")
+    y[0] += 10
+    t("Luogo e data: ______________________")
+    y[0] += 20
+    yy = y[0]
+    p.insert_text((50, yy), "Per Studio Alfa S.r.l.", fontname="hebo", fontsize=10)
+    p.insert_text((320, yy), "Il Ricevente", fontname="hebo", fontsize=10)
+    p.insert_text((50, yy + 40), "_________________________", fontname="helv", fontsize=10)
+    p.insert_text((320, yy + 40), "_________________________", fontname="helv", fontsize=10)
+    p.insert_text((50, yy + 55), "Firma", fontname="helv", fontsize=9)
+    p.insert_text((320, yy + 55), "Firma", fontname="helv", fontsize=9)
+    doc.save(path)
+
+
 def crea_fattura(path):
     """Fattura finta: emittente (partita IVA valida) e cliente (partita IVA non valida)."""
     doc = fitz.open()

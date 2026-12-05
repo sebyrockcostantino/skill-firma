@@ -94,7 +94,8 @@ def rect_firma(rr, linee, r, x0, x1, aspect, page, sotto_label):
     return fitz.Rect(x0, bottom - h, x0 + w, bottom)
 
 
-def main(pdf, firma_png=None):
+def main(pdf, firma_png=None, filtro=None):
+    """filtro: funzione applicata al testo prima di stamparlo (maschera.py ci copre i dati)."""
     aspect = 4.7
     if firma_png:
         pix = fitz.Pixmap(firma_png)
@@ -104,6 +105,10 @@ def main(pdf, firma_png=None):
     for pi, page in enumerate(doc, start=1):
         W = page.rect.width
         rr = righe(page)
+        if filtro:
+            for o in rr:
+                o["testo"] = filtro(o["testo"])
+                o["gruppi"] = [(a, b, filtro(lab)) for a, b, lab in o["gruppi"]]
         linee = linee_disegnate(page)
         trovato = []
         for w in page.widgets() or []:
