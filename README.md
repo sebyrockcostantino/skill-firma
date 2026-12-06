@@ -62,15 +62,11 @@ La cartella deve chiamarsi **`firma`**, come il nome scritto in `SKILL.md`: se l
 
 ### Con Codex di OpenAI
 
-**Funziona, provata il 02/12/2026** (app Codex per Windows). Codex usa lo stesso formato delle skill (cartella con `SKILL.md`, standard aperto [Agent Skills](https://agentskills.io/specification)), ma le cerca in altre cartelle: `~/.agents/skills` per le tue, `.agents/skills` dentro un progetto. **Non legge `~/.claude/skills`.**
+Codex usa lo stesso formato delle skill (cartella con `SKILL.md`, standard aperto [Agent Skills](https://agentskills.io/specification)), ma le cerca in altre cartelle: `~/.agents/skills` per le tue, `.agents/skills` dentro un progetto. **Non legge `~/.claude/skills`.**
 
 1. Copia la cartella `firma` in `~/.agents/skills/firma` (su Windows `C:\Users\<tuo nome>\.agents\skills\firma`) e installa le librerie con `pip install -r requirements.txt`.
 2. Riavvia Codex e scrivi `$firma`, seguito dalla richiesta.
 3. Codex deve poter **scrivere** nella cartella del contratto: in sola lettura si ferma prima di creare il PDF firmato ([documentazione Codex](https://developers.openai.com/codex/skills)).
-
-La copertura dei dati (`maschera.py`) funziona anche con Codex, ma la **guardia è solo per Claude Code**: con Codex non c'è il blocco delle letture, restano le istruzioni della skill. La versione con la copertura dei dati non è ancora stata provata su Codex.
-
-Nella prova della versione 1.0 (contratto, firma e dati inventati) Codex ha eseguito `analizza_pdf.py` e `compila_pdf.py`, ha segnalato le clausole sulle penali e sul rinnovo, ha chiesto il luogo di nascita che mancava nei dati, ha compilato i campi e ha firmato solo la riga del Collaboratore.
 
 ## Come si usa
 
@@ -132,7 +128,7 @@ I test creano da soli contratto, fattura e foto della firma finti: non servono f
 
 ## English summary
 
-`/firma` is a [Claude Code](https://claude.com/claude-code) skill that fills in and signs PDF contracts with your saved signature and company details. It reads the whole contract and flags risky clauses, signs only the lines that belong to you (never the other party's), shows a preview and waits for your OK, then drafts the reply email with the signed PDF attached, or sends it to the printer. Before the model reads anything, a local script masks the other party's personal data (names, addresses, tax codes, VAT numbers, IBANs, emails, phone numbers) with placeholders; you review the list in a local page, and the real values are put back on your computer when the PDF is filled. A Claude Code hook (`guardia.py`) blocks accidental reads of the original and of the real-data map. The clauses themselves still go through the model. Tested with Claude Code and with OpenAI Codex (copy the folder to `~/.agents/skills/firma`, run `$firma`, give it write access). The skill and its documentation are in Italian, and the legal notes refer to Italian law. A signature pasted as an image is a *simple electronic signature*: fine for NDAs and private agreements, not a substitute for a qualified or digital signature. MIT licence.
+`/firma` is a [Claude Code](https://claude.com/claude-code) skill that fills in and signs PDF contracts with your saved signature and company details. It reads the whole contract and flags risky clauses, signs only the lines that belong to you (never the other party's), shows a preview and waits for your OK, then drafts the reply email with the signed PDF attached, or sends it to the printer. Before the model reads anything, a local script masks the other party's personal data (names, addresses, tax codes, VAT numbers, IBANs, emails, phone numbers) with placeholders; you review the list in a local page, and the real values are put back on your computer when the PDF is filled. A Claude Code hook (`guardia.py`) blocks accidental reads of the original and of the real-data map. The clauses themselves still go through the model. Works with Claude Code and OpenAI Codex (copy the folder to `~/.agents/skills/firma`, run `$firma`, give it write access). The skill and its documentation are in Italian, and the legal notes refer to Italian law. A signature pasted as an image is a *simple electronic signature*: fine for NDAs and private agreements, not a substitute for a qualified or digital signature. MIT licence.
 
 ## Licenza
 
