@@ -2,6 +2,17 @@
 
 Il formato segue [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/) e le versioni seguono [SemVer](https://semver.org/lang/it/).
 
+## [1.2.0] - 2026-12-11
+
+La firma non passa più dal modello.
+
+### Cambiato
+- `compila_pdf.py`: le anteprime si fanno da una copia senza firma. Al posto della firma c'è un riquadro `[FIRMA]` della stessa misura, così il modello controlla posizione e misura senza vedere il tratto. Il PDF firmato resta completo.
+- `compila_pdf.py`: avvisa da solo (`ATTENZIONE pagina N: la firma copre ...`) se la firma finisce sopra del testo; conta solo le parole, le righe `____` no.
+- `pulisci_firma.py --apri`: la firma pulita la controlla l'utente nel suo visualizzatore. Lo script segnala in locale firma tagliata dal bordo, sfondo sporco e firma troppo piccola.
+- `guardia.py`: blocca anche Read, Grep, Edit e Write su `firma.png`, `firma_anteprima.png` e `firma_foto_originale.jpg`.
+- README: la skill riduce i dati che escono, non isola il PC. Nuova sezione "Quando non usarla" e avviso sulle istruzioni nascoste nel testo del contratto.
+
 ## [1.1.0] - 2026-12-03
 
 I dati dell'altra parte non passano più dal modello.

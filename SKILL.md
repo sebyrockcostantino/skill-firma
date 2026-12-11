@@ -36,8 +36,9 @@ virgolette: niente variabili, `;`, `&&`, `|` o redirezioni, altrimenti la guardi
 3. **Mai inventare dati.** Se un campo chiede un dato che non è in `dati.json` (data di nascita,
    IBAN...), lo chiedi. Se te lo dà, lo aggiungi a `dati.json`.
 4. **Mai sovrascrivere l'originale**: il firmato si salva accanto come `<nome> - firmato.pdf`.
-5. **La firma resta nella cartella Firma**: niente upload su servizi esterni, niente copie in
-   giro. L'unica uscita è il PDF firmato, allegato a una bozza che l'utente manda di persona o
+5. **La firma resta nella cartella Firma e non passa mai dal modello**: niente upload su servizi
+   esterni, niente copie in giro, e non apri mai con Read `firma.png`, `firma_anteprima.png`,
+   la foto originale né il PDF firmato. Nelle anteprime la firma è già un riquadro `[FIRMA]`. L'unica uscita è il PDF firmato, allegato a una bozza che l'utente manda di persona o
    stampato su sua richiesta.
 6. **Mai inviare**: solo bozze. Mai modificare il testo scritto dall'altra parte; se c'è un
    errore (nome sbagliato, dati vecchi) lo segnali e lo fai correggere a chi l'ha scritto.
@@ -62,9 +63,11 @@ salvati e chiede solo quello che un documento vuole e lì non c'è.
 1. Chiedi la foto: penna nera su foglio bianco senza righe, luce buona, niente ombre, scatto
    dall'alto e dritto. La foto può arrivare in chat o in Download.
 2. Crea la cartella Firma, copia la foto come `firma_foto_originale.jpg` e lancia:
-   `python -I scripts/pulisci_firma.py <foto> <cartella Firma>/firma.png`
-3. Guarda `firma_anteprima.png` (Read). Se ci sono macchie, tratti tagliati o sfondo grigio,
-   fai rifare la foto. Poi cancella `firma_anteprima.png`.
+   `python -I scripts/pulisci_firma.py <foto> <cartella Firma>/firma.png --apri`
+   Non guardare la foto né la firma: il primo contatto con la foto è lo script.
+3. Lo script apre `firma_anteprima.png` nel suo visualizzatore e stampa i problemi che trova
+   (`PROBLEMA: ...`). Riportaglieli e chiedigli se la firma è pulita: niente macchie, tratti
+   tagliati o sfondo grigio. Se no, fai rifare la foto. Poi cancella `firma_anteprima.png`.
 4. Chiedi se la foto originale in Download si può cancellare (la copia resta nella cartella).
 
 **I dati** (per primi): chiedi come preferisce darli, UNA fonte sola, in quest'ordine:
@@ -125,8 +128,9 @@ suo sito, diglielo: è una cosa utile che scopre gratis.
 
 1. `python -I scripts/compila_pdf.py <pdf> <piano.json> "<nome> - firmato.pdf" <temp>/anteprime --mappa <cartella Firma>/privato/mappa.json`
 2. **Guarda ogni anteprima** (Read): i dati dell'altra parte sono riquadri scuri col
-   segnaposto, il resto è com'è. Controlla testo sopra le righe, firme che toccano altro testo,
-   firme fuori posto o troppo piccole. Correggi il piano e rilancia finché è pulito.
+   segnaposto, la firma è un riquadro azzurro `[FIRMA]` grande quanto lei, il resto è com'è.
+   Controlla testo sopra le righe, firme fuori posto o troppo piccole, e leggi l'uscita dello
+   script: `ATTENZIONE pagina N: la firma copre ...` vuol dire che tocca del testo. Correggi il piano e rilancia finché è pulito.
 3. Rilancia l'ultimo comando con `--apri`: il PDF firmato si apre nel suo lettore PDF, con i
    dati veri. Chiedigli di controllarlo lì e di darti l'ok. Se dice di correggere qualcosa,
    correggi e riapri. Il PDF firmato non si allega e non si stampa prima del suo sì.

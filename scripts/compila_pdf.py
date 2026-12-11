@@ -18,6 +18,9 @@ Piano (tutte le chiavi facoltative tranne quelle usate):
   - nelle anteprime i dati dell'altra parte e di terzi sono coperti da riquadri col segnaposto,
     cosi' il modello puo' controllare l'impaginazione senza vederli. Il PDF firmato invece e'
     completo e vero.
+Le anteprime non contengono mai la firma vera: al suo posto c'e' un riquadro "[FIRMA]" grande
+quanto la firma, semitrasparente, cosi' il modello controlla posizione e misura senza vedere il
+tratto. Il PDF firmato invece ha la firma vera.
 --apri: apre il PDF firmato nel lettore PDF dell'utente, che lo controlla con i dati veri.
 Non sovrascrive mai l'originale.
 """
@@ -85,16 +88,10 @@ def apri(path):
         subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", path])
 
 
-def main(src, piano_path, out, cartella_prev, mappa_path=None, aprire=False):
-    if os.path.abspath(src).lower() == os.path.abspath(out).lower():
-        sys.exit("L'uscita deve essere un file diverso dall'originale")
-    with open(piano_path, encoding="utf-8") as f:
-        piano = json.load(f)
-    mappa = carica_mappa(mappa_path) if mappa_path else None
-    vero = (lambda s: sostituisci(s, mappa)) if mappa else (lambda s: s)
-    doc = fitz.open(src)
-    toccate = set()
-
+def applica(doc, piano, vero, firma_png=None):
+    """Riempie campi e testi; se c'e' firma_png mette anche le firme.
+    Ritorna le pagine toccate e, per pagina, i rettangoli dove la firma e' finita davvero."""
+    toccate, posti = set(), {}
     campi = {k: vero(v) if isinstance(v, str) else v for k, v in (piano.get("campi") or {}).items()}
     if campi:
         for page in doc:
@@ -104,7 +101,7 @@ def main(src, piano_path, out, cartella_prev, mappa_path=None, aprire=False):
                     w.update()
                     toccate.add(page.number)
         mancanti = set(campi) - {w.field_name for p in doc for w in (p.widgets() or [])}
-        if mancanti:
+        if mancanti and firma_png:
             print(f"Campi non trovati nel modulo: {sorted(mancanti)}")
 
     for t in piano.get("testi") or []:
@@ -113,26 +110,67 @@ def main(src, piano_path, out, cartella_prev, mappa_path=None, aprire=False):
                          fontsize=t.get("size", 11))
         toccate.add(page.number)
 
-    firme = piano.get("firme") or []
-    if firme:
-        png = piano.get("firma_png")
-        if not png or not os.path.exists(png):
-            sys.exit(f"Firma non trovata: {png}")
-        for fm in firme:
-            page = doc[fm["pagina"] - 1]
-            page.insert_image(fitz.Rect(fm["rect"]), filename=png, keep_proportion=True)
-            toccate.add(page.number)
+    for fm in piano.get("firme") or []:
+        page = doc[fm["pagina"] - 1]
+        toccate.add(page.number)
+        if firma_png:
+            xref = page.insert_image(fitz.Rect(fm["rect"]), filename=firma_png, keep_proportion=True)
+            for r in page.get_image_rects(xref):
+                if not any(r == x for x in posti.setdefault(page.number, [])):
+                    posti[page.number].append(r)
+    return toccate, posti
 
+
+def segna_firma(page, rect):
+    """Al posto della firma un riquadro semitrasparente: si vede dove sta e cosa tocca, non il tratto."""
+    page.draw_rect(rect, color=(0, 0.55, 0.85), fill=(0, 0.55, 0.85), fill_opacity=0.18, width=1.2, overlay=True)
+    size = max(6, min(11, rect.height * 0.45))
+    page.insert_text((rect.x0 + 3, rect.y0 + rect.height / 2 + size / 3), "[FIRMA]", fontsize=size,
+                     color=(0, 0.4, 0.7), overlay=True)
+
+
+def parole_toccate(page, rect):
+    """Quante parole del testo stampato finiscono sotto la firma (solo il numero, mai le parole).
+    Le righe fatte di ____ o .... non contano: e' li' che la firma deve stare."""
+    return sum(1 for w in page.get_text("words")
+               if fitz.Rect(w[:4]).intersects(rect) and w[4].strip("_.-…") != "")
+
+
+def main(src, piano_path, out, cartella_prev, mappa_path=None, aprire=False):
+    if os.path.abspath(src).lower() == os.path.abspath(out).lower():
+        sys.exit("L'uscita deve essere un file diverso dall'originale")
+    with open(piano_path, encoding="utf-8") as f:
+        piano = json.load(f)
+    mappa = carica_mappa(mappa_path) if mappa_path else None
+    vero = (lambda s: sostituisci(s, mappa)) if mappa else (lambda s: s)
+
+    png = piano.get("firma_png")
+    if piano.get("firme") and (not png or not os.path.exists(png)):
+        sys.exit(f"Firma non trovata: {png}")
+    doc = fitz.open(src)
+    toccate, posti = applica(doc, piano, vero, png)
     doc.save(out, garbage=3, deflate=True)
     if mappa:
         registra_protetto(out)
+
+    # anteprime da una copia senza firma: la firma vera non finisce mai in un'immagine per il modello
+    prev = fitz.open(src)
+    applica(prev, piano, vero)
     os.makedirs(cartella_prev, exist_ok=True)
     for n in sorted(toccate):
+        page = prev[n]
+        for r in posti.get(n, []):
+            tocca = parole_toccate(page, r)
+            if tocca:
+                print(f"ATTENZIONE pagina {n + 1}: la firma copre {tocca} parole del testo")
         if mappa:
-            copri_anteprima(doc[n], mappa)   # solo in memoria: il PDF salvato resta intatto
+            copri_anteprima(page, mappa)   # solo in memoria: il PDF salvato resta intatto
+        for r in posti.get(n, []):
+            segna_firma(page, r)
         p = os.path.join(cartella_prev, f"pagina_{n + 1}.png")
-        doc[n].get_pixmap(dpi=110).save(p)
-        print(f"Anteprima{' (dati di terzi coperti)' if mappa else ''}: {p}")
+        page.get_pixmap(dpi=110).save(p)
+        coperti = "firma segnata col riquadro" + (", dati di terzi coperti" if mappa else "")
+        print(f"Anteprima ({coperti}): {p}")
     with open(out, "rb") as f:
         h = hashlib.sha256(f.read()).hexdigest()
     print(f"Salvato: {out}\nsha256: {h}")

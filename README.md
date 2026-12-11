@@ -77,12 +77,23 @@ Firma e dati stanno sul tuo computer, nella cartella `Documenti/Firma`. Un esemp
 
 ## Privacy: cosa resta sul tuo computer e cosa no
 
+La skill **riduce** quello che esce dal tuo PC, non lo **isola**. Il flusso lo guida un agente (Claude Code o Codex) che lavora collegato al servizio del modello: quello che il modello legge passa da lì, con le regole di conservazione del tuo piano. Per questo la skill copre i dati prima che il modello li veda e tiene la firma sempre fuori.
+
 - La firma (`firma.png`) e i tuoi dati (`dati.json`) sono salvati **solo nella tua cartella Firma**. La skill non li carica su nessun servizio e non li mette in questo repository (il `.gitignore` li esclude).
 - **I dati dell'altra parte vengono coperti prima che l'IA legga il contratto.** `maschera.py` legge il PDF sul tuo computer, trova nomi, indirizzi, luogo e data di nascita, codici fiscali, partite IVA, IBAN, email e telefoni, e ti apre una pagina locale (`127.0.0.1`, non esce dal tuo PC) dove controlli l'elenco: togli quello che non va coperto, selezioni quello che manca, confermi. Nel dubbio tutto parte spuntato. Al modello arrivano solo il testo con i segnaposto (`[NOME_1]`, `[CF_1]`...) e anteprime con riquadri scuri al posto di quei dati. I dati veri li rimette `compila_pdf.py` sul tuo computer, e il PDF firmato lo controlli tu nel tuo lettore PDF.
 - **La guardia** (`guardia.py`, hook di Claude Code) blocca le letture del PDF originale, del PDF firmato e della tabella dei dati veri, anche da terminale. Evita gli errori, non è una cassaforte: chi vuole aggirarla può farlo.
-- **Cosa passa comunque dal modello**: le clausole (servono per analizzarle), i tuoi dati e la tua firma nelle anteprime (sono tuoi), e i nomi o i dettagli che lo script non riconosce e tu non selezioni. Se usi la bozza della mail, il modello vede il mittente e il testo della mail: la skill te lo chiede prima.
+- **La tua firma non passa mai dal modello.** Nelle anteprime che il modello controlla, al posto della firma c'è un riquadro `[FIRMA]` della stessa misura: si vede se è nel punto giusto e se tocca altro testo, non il tratto. Se la firma copre del testo, `compila_pdf.py` lo segnala da solo. La firma pulita dalla foto la controlli tu nel tuo visualizzatore di immagini, e la firma vera la vedi solo tu nel PDF firmato.
+- **Cosa passa comunque dal modello**: le clausole (servono per analizzarle), i tuoi dati nelle anteprime (sono tuoi), e i nomi o i dettagli che lo script non riconosce e tu non selezioni. Se usi la bozza della mail, il modello vede il mittente e il testo della mail: la skill te lo chiede prima.
 - **Non funziona sulle scansioni**: un PDF senza testo non si può coprire in automatico. La skill si ferma e ti chiede come procedere.
-- **Se il contratto è riservato, controlla comunque.** Alcuni NDA vietano di usare strumenti di intelligenza artificiale sul contenuto, dati personali coperti o no. La verifica del contratto è tua.
+- **Il testo del contratto lo scrive l'altra parte.** In teoria potrebbe contenere istruzioni nascoste rivolte all'IA. La guardia ferma le letture dei file veri fatte per sbaglio, non chi prova apposta ad aggirarla: l'ultimo controllo resta il tuo, sull'anteprima e sul PDF firmato.
+
+### Quando non usarla
+
+- NDA o contratti che vietano di usare strumenti di intelligenza artificiale o servizi cloud sul contenuto, dati personali coperti o no. Il testo delle clausole arriva comunque al modello.
+- Documenti con obblighi di riservatezza stretti verso terzi (dati sanitari, dati di clienti che non hanno dato il consenso, segreti industriali).
+- In ambito professionale, se la tua organizzazione non ha approvato lo strumento IA che usi.
+
+In questi casi compila e firma a mano, oppure usa un modello che gira solo sul tuo computer. La verifica del contratto è tua.
 - Lo script `trova_dati.py` apre solo l'indirizzo che gli dai tu, per leggere i dati aziendali.
 
 ## Valore legale
@@ -128,7 +139,7 @@ I test creano da soli contratto, fattura e foto della firma finti: non servono f
 
 ## English summary
 
-`/firma` is a [Claude Code](https://claude.com/claude-code) skill that fills in and signs PDF contracts with your saved signature and company details. It reads the whole contract and flags risky clauses, signs only the lines that belong to you (never the other party's), shows a preview and waits for your OK, then drafts the reply email with the signed PDF attached, or sends it to the printer. Before the model reads anything, a local script masks the other party's personal data (names, addresses, tax codes, VAT numbers, IBANs, emails, phone numbers) with placeholders; you review the list in a local page, and the real values are put back on your computer when the PDF is filled. A Claude Code hook (`guardia.py`) blocks accidental reads of the original and of the real-data map. The clauses themselves still go through the model. Works with Claude Code and OpenAI Codex (copy the folder to `~/.agents/skills/firma`, run `$firma`, give it write access). The skill and its documentation are in Italian, and the legal notes refer to Italian law. A signature pasted as an image is a *simple electronic signature*: fine for NDAs and private agreements, not a substitute for a qualified or digital signature. MIT licence.
+`/firma` is a [Claude Code](https://claude.com/claude-code) skill that fills in and signs PDF contracts with your saved signature and company details. It reads the whole contract and flags risky clauses, signs only the lines that belong to you (never the other party's), shows a preview and waits for your OK, then drafts the reply email with the signed PDF attached, or sends it to the printer. Before the model reads anything, a local script masks the other party's personal data (names, addresses, tax codes, VAT numbers, IBANs, emails, phone numbers) with placeholders; you review the list in a local page, and the real values are put back on your computer when the PDF is filled. A Claude Code hook (`guardia.py`) blocks accidental reads of the original and of the real-data map. Your signature never goes through the model: in the previews it checks, the signature is replaced by a `[FIRMA]` box of the same size, and you check the real one in your PDF viewer. The clauses themselves still go through the model. Works with Claude Code and OpenAI Codex (copy the folder to `~/.agents/skills/firma`, run `$firma`, give it write access). The skill and its documentation are in Italian, and the legal notes refer to Italian law. A signature pasted as an image is a *simple electronic signature*: fine for NDAs and private agreements, not a substitute for a qualified or digital signature. MIT licence.
 
 ## Licenza
 

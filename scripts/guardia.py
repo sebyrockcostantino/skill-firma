@@ -2,7 +2,9 @@
 
 Protegge:
   - la cartella <Firma>/privato (mappa.json con i dati veri, protetti.json);
-  - ogni PDF passato da maschera.py (l'originale) e ogni PDF firmato con --mappa.
+  - ogni PDF passato da maschera.py (l'originale) e ogni PDF firmato con --mappa;
+  - l'immagine della firma (firma.png, firma_anteprima.png, firma_foto_originale.jpg) dalle
+    letture con Read, Grep, Edit e Write: la firma non passa mai dal modello.
 Blocca Read, Grep, Edit e Write su quei file, e i comandi di shell che li nominano, tranne
 le chiamate dirette agli script della skill che li usano senza stamparne il contenuto
 (maschera.py, compila_pdf.py, stampa.py).
@@ -21,6 +23,7 @@ import sys
 
 CONSENTITI = re.compile(r"^\s*(?:&\s*)?[\"']?[^\"'|;&<>`]*?python3?(?:\.exe)?[\"']?\s+-I\s+[\"']?[^\"'|;&<>`]*?"
                         r"[/\\]scripts[/\\](?:maschera|compila_pdf|stampa)\.py[\"']?(?:\s|$)", re.I)
+IMMAGINI_FIRMA = ("firma.png", "firma_anteprima.png", "firma_foto_originale.jpg")
 PERICOLOSI = re.compile(r"[;|<>`\n]|&&|\$\(")
 
 
@@ -73,10 +76,15 @@ def main():
                    "senza variabili, ; && | o redirezioni.")
         return
 
+    firme = [norma(os.path.join(cartella_firma(), n)) for n in IMMAGINI_FIRMA]
     for k in ("file_path", "path", "notebook_path"):
         if not inp.get(k):
             continue
         p = norma(str(inp[k]))
+        if p in firme:
+            sys.stderr.write("Bloccato dalla skill firma: la firma non passa dal modello. La controlla "
+                             "l'utente (pulisci_firma.py --apri); nelle anteprime c'e' il riquadro [FIRMA].\n")
+            sys.exit(2)
         if p in file or any(p == d or p.startswith(d + "/") for d in cartelle):
             blocca(f"{os.path.basename(p)} e' protetto.")
         if tool == "Grep" and any(d.startswith(p + "/") for d in cartelle):

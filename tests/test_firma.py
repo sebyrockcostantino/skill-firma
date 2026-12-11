@@ -10,6 +10,7 @@ import tempfile
 import unittest
 
 import cv2
+import numpy as np
 import pymupdf as fitz
 
 QUI = os.path.dirname(os.path.abspath(__file__))
@@ -123,6 +124,41 @@ class Compila(Base):
         self.assertEqual(len(out[0].get_images()), 1)     # la firma e' dentro
         self.assertTrue(os.path.exists(self.p(os.path.join("anteprime", "pagina_1.png"))))
 
+    def test_la_firma_vera_non_finisce_nelle_anteprime(self):
+        fixture.crea_contratto(self.p("c.pdf"))
+        fixture.crea_foto_firma(self.p("foto.jpg"))
+        lancia("pulisci_firma.py", self.p("foto.jpg"), self.p("firma.png"))
+        rect = [336, 351, 483, 374]
+        scrivi_json(self.p("piano.json"), {"firma_png": self.p("firma.png"),
+                                           "firme": [{"pagina": 1, "rect": rect}]})
+        r = lancia("compila_pdf.py", self.p("c.pdf"), self.p("piano.json"),
+                   self.p("c - firmato.pdf"), self.p("anteprime"))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("ATTENZIONE", r.stdout)
+        z = 110 / 72                                       # stessa risoluzione dell'anteprima
+        x0, y0, x1, y1 = (int(v * z) for v in rect)
+        def zona(pdf):
+            pix = fitz.open(pdf)[0].get_pixmap(dpi=110)
+            return cv2.imdecode(np.frombuffer(pix.tobytes("png"), np.uint8), cv2.IMREAD_COLOR)[y0:y1, x0:x1]
+        prev = cv2.imread(self.p(os.path.join("anteprime", "pagina_1.png")))[y0:y1, x0:x1]
+        scuri = lambda img: int((img.max(axis=2) < 90).sum())
+        riga = scuri(zona(self.p("c.pdf")))                # la riga ____ dell'originale
+        self.assertGreater(scuri(zona(self.p("c - firmato.pdf"))), riga + 150)   # nel firmato la firma c'e'
+        self.assertLess(scuri(prev), riga + 15)            # nell'anteprima no
+        b, g, rr = (int(c) for c in prev.reshape(-1, 3).mean(axis=0))
+        self.assertGreater(b, rr + 20)                     # al suo posto il riquadro azzurro
+
+    def test_avvisa_se_la_firma_copre_il_testo(self):
+        fixture.crea_contratto(self.p("c.pdf"))
+        fixture.crea_foto_firma(self.p("foto.jpg"))
+        lancia("pulisci_firma.py", self.p("foto.jpg"), self.p("firma.png"))
+        scrivi_json(self.p("piano.json"), {"firma_png": self.p("firma.png"),
+                                           "firme": [{"pagina": 1, "rect": [40, 100, 400, 140]}]})
+        r = lancia("compila_pdf.py", self.p("c.pdf"), self.p("piano.json"),
+                   self.p("c - firmato.pdf"), self.p("anteprime"))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("ATTENZIONE pagina 1: la firma copre", r.stdout)
+
     def test_rifiuta_di_sovrascrivere_l_originale(self):
         fixture.crea_contratto(self.p("c.pdf"))
         scrivi_json(self.p("piano.json"), {})
@@ -221,6 +257,14 @@ class Guardia(Base):
         self.assertEqual(self.chiedi("Bash", {"command": f'python -I "/s/scripts/compila_pdf.py" "{pdf}" p o a; cat "{pdf}"'}), 2)
         self.assertEqual(self.chiedi("Read", {"file_path": self.p(os.path.join("lavoro", "testo_mascherato.txt"))}), 0)
         self.assertEqual(self.chiedi("Bash", {"command": "ls -la"}), 0)
+
+    def test_la_firma_non_si_apre_col_modello(self):
+        for nome in ("firma.png", "firma_anteprima.png", "firma_foto_originale.jpg"):
+            self.assertEqual(self.chiedi("Read", {"file_path": self.p(os.path.join("Firma", nome))}), 2)
+        self.assertEqual(self.chiedi("Read", {"file_path": self.p("altra.png")}), 0)
+        # gli script che la usano passano
+        cmd = f'python -I "/s/scripts/pulisci_firma.py" "{self.p("foto.jpg")}" "{self.p(os.path.join("Firma", "firma.png"))}" --apri'
+        self.assertEqual(self.chiedi("Bash", {"command": cmd}), 0)
 
     def test_protegge_anche_una_cartella_firma_di_prova(self):
         fixture.crea_nda(self.p("nda2.pdf"))
