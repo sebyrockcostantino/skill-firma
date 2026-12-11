@@ -68,6 +68,8 @@ Codex usa lo stesso formato delle skill (cartella con `SKILL.md`, standard apert
 2. Riavvia Codex e scrivi `$firma`, seguito dalla richiesta.
 3. Codex deve poter **scrivere** nella cartella del contratto: in sola lettura si ferma prima di creare il PDF firmato ([documentazione Codex](https://developers.openai.com/codex/skills)).
 
+La copertura dei dati (`maschera.py`) e il riquadro al posto della firma nelle anteprime funzionano anche con Codex, perché li fanno gli script. La **guardia** invece è un hook di Claude Code: con Codex non c'è il blocco delle letture, restano solo le istruzioni della skill.
+
 ## Come si usa
 
 - **La prima volta**: scrivi `/firma`. La skill ti chiede prima i tuoi dati (l'indirizzo del tuo sito, una tua fattura, la visura, oppure li scrivi tu: come preferisci), poi la foto della firma (penna nera su un foglio bianco, buona luce, senza ombre) e solo dopo quale documento vuoi compilare.
